@@ -20,7 +20,7 @@ DOCS_DIR = BASE_DIR / "docs"
 CHROMA_DIR = BASE_DIR / "chroma_db"
 
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
-embeddings = GoogleGenerativeAIEmbeddings(model="models/text-embedding-004")
+embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
 
 
 # 1. Document Ingestion & Vector Store Setup
@@ -103,4 +103,16 @@ builder.add_edge("tools", "chat")
 app = builder.complie()
 
 
+if __name__ == "__main__":
+    messages : list[AnyMessage] = []
+    print("RAG Agent ready. Ask about your documents in ./docs (type 'exit' to quit).")
+    while True:
+        user_input = input("\nYou: ").strip()
+        if user_input.lower() in {"exit", "quit"}:
+            break
+        messages.append(HumanMessage(content=user_input))
+        result = app.invoke({"messages": messages})
+        messages = result["messages"]
+
+        print("AI:", messages[-1].content)
 
