@@ -12,7 +12,7 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 - [x] **Agent 06:** Planning & Task Decomposition Agent
 - [x] **Agent 07:** Reflection & Self-Correction Agent
 - [x] **Agent 08:** Memory-Enabled Agent
-- [ ] **Agent 09:** Long-Term Memory Agent
+- [x] **Agent 09:** Long-Term Memory Agent
 - [ ] **Agent 10:** RAG Agent
 - [ ] **Agent 11:** Research Agent
 - [ ] **Agent 12:** API Integration Agent
