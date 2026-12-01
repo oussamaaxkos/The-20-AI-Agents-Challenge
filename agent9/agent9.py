@@ -163,7 +163,7 @@ def chat_node(state: AgentState, config: RunnableConfig) -> dict:
             "- Use `update_facts` when an existing fact changes or needs consolidation.\n"
             "- Use `delete_facts` when the user asks you to forget specific facts.\n"
             "- Do NOT store temporary or one-off questions.\n"
-            "- Answer naturally using known facts without saying 'According to my database'."
+            "- Answer naturally using known facts without saying 'According to my database, the answer should be short`"
         )
     )
 
