@@ -25,6 +25,8 @@ load_dotenv()
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
 class AgentState(TypedDict):
+    user_id: str
+    conv_id: str
     messages: Annotated[list[AnyMessage], add_messages]
     facts: list[str]
 
