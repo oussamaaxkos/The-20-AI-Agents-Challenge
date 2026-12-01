@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from pathlib import Path
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
 
@@ -19,35 +20,13 @@ from langgraph.prebuilt import ToolNode, tools_condition
 
 load_dotenv()
 
-# 1. Database Connection & Schema Initialization
-conn = sqlite3.connect("agent_memory.db", check_same_thread=False)
+# 1. Initialize Database from schema.sql
+BASE_DIR = Path(__file__).resolve().parent
+conn = sqlite3.connect(BASE_DIR / "agent_memory.db", check_same_thread=False)
 conn.execute("PRAGMA foreign_keys = ON;")
-conn.executescript("""
-    CREATE TABLE IF NOT EXISTS users (
-        user_id TEXT PRIMARY KEY,
-        username TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
 
-    CREATE TABLE IF NOT EXISTS user_profiles (
-        user_id TEXT PRIMARY KEY,
-        facts TEXT NOT NULL DEFAULT '[]',
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS conversations (
-        conv_id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        title TEXT DEFAULT 'New Conversation',
-        messages TEXT NOT NULL DEFAULT '[]',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON conversations(user_id);
-""")
+with open(BASE_DIR / "schema.sql", "r", encoding="utf-8") as f:
+    conn.executescript(f.read())
 conn.commit()
 
 llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
