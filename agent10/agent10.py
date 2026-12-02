@@ -2,7 +2,8 @@ from pathlib import Path
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
 
-from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from langchain_groq import ChatGroq
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.tools import tool
 from langchain_core.messages import AnyMessage, SystemMessage, HumanMessage
 from langchain_community.document_loaders import DirectoryLoader, TextLoader, PyPDFLoader
@@ -19,8 +20,8 @@ load_dotenv(BASE_DIR / ".env")
 DOCS_DIR = BASE_DIR / "docs"
 CHROMA_DIR = BASE_DIR / "chroma_db"
 
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
-embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
+llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
+embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 
 # 1. Document Ingestion & Vector Store Setup
@@ -63,56 +64,67 @@ def build_or_load_vectorstore() -> Chroma:
 vectorstore = build_or_load_vectorstore()
 retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
 
+
+# 2. RAG Retrieval Tool
 @tool
-def search_docs(query:str) -> str:
+def search_docs(query: str) -> str:
     """Search the local knowledge base documents for relevant context to answer the user's question."""
     docs = retriever.invoke(query)
     if not docs:
         return "No relevant documents found."
+
     formatted_chunks = []
-    for i, doc in enumerate(docs,1):
+    for i, doc in enumerate(docs, 1):
         source = Path(doc.metadata.get("source", "unknown")).name
         formatted_chunks.append(f"[{i}] (Source: {source})\n{doc.page_content}")
     return "\n\n--\n\n".join(formatted_chunks)
 
+
 tools = [search_docs]
 llm_with_tools = llm.bind_tools(tools)
 
+
+# 3. Agent State & Graph
 class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
+
 
 def chat_node(state: AgentState) -> dict:
     system_prompt = SystemMessage(
         content=(
-            "You are a grounded RAG assistant. \n"
+            "You are a grounded RAG assistant.\n"
             "- Always call `search_docs` when the user asks about technical notes, project details, or document content.\n"
-            "- Base your answers strictly on rerieved chunks and cite the `` .\n"
+            "- Base your answers strictly on retrieved chunks and cite the source filename.\n"
             "- If the retrieved context does not contain the answer, say you don't have that information in your documents."
         )
     )
     response = llm_with_tools.invoke([system_prompt, *state["messages"][-10:]])
     return {"messages": [response]}
 
+
 builder = StateGraph(AgentState)
 builder.add_node("chat", chat_node)
 builder.add_node("tools", ToolNode(tools))
+
 builder.add_edge(START, "chat")
 builder.add_conditional_edges("chat", tools_condition)
 builder.add_edge("tools", "chat")
 
-app = builder.complie()
+app = builder.compile()
 
 
+# 4. CLI Runner
 if __name__ == "__main__":
-    messages : list[AnyMessage] = []
+    messages: list[AnyMessage] = []
     print("RAG Agent ready. Ask about your documents in ./docs (type 'exit' to quit).")
+
     while True:
         user_input = input("\nYou: ").strip()
         if user_input.lower() in {"exit", "quit"}:
             break
+
         messages.append(HumanMessage(content=user_input))
         result = app.invoke({"messages": messages})
         messages = result["messages"]
 
         print("AI:", messages[-1].content)
-
