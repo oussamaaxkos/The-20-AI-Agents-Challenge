@@ -13,8 +13,8 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 - [x] **Agent 07:** Reflection & Self-Correction Agent
 - [x] **Agent 08:** Memory-Enabled Agent
 - [x] **Agent 09:** Long-Term Memory Agent
-- [ ] **Agent 10:** RAG Agent
-- [ ] **Agent 11:** Research Agent
+- [x] **Agent 10:** RAG Agent
+- [x] **Agent 11:** Research Agent
 - [ ] **Agent 12:** API Integration Agent
 - [ ] **Agent 13:** MCP-Enabled Agent
 - [ ] **Agent 14:** Multi-Agent Collaboration System
