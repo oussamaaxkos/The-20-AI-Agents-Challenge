@@ -1,0 +1,1 @@
+separate the converstaion to topics so when when we go back to a subject we do not load all the memory
