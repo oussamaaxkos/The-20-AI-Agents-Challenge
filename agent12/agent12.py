@@ -71,4 +71,31 @@ tools = [fetch_api_spec, call_rest_api]
 
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0).bind_tools(tools)
 
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
 
+def orchestrator_node(state: AgentState) -> dict:
+    system = SystemMessage(
+        content=(
+            "You are an API Integration Agent.\n"
+            "1. Always call `fetch_api_spec` first to check required fields.\n"
+            "2. Execute `call_rest_api` using the exact schema.\n"
+            "3. If you receive HTTP 400 or 422, fix the payload and retry."
+        )
+    )
+    return {"messages":[llm.invokr([system, *state["messages"]])]}
+
+builder = StateGraph(AgentState)
+builder.add_node("orchestrator", orchestrator_node)
+builder.add_node("tools", ToolNode(tools))
+
+builder.add_edge(START, "orechestrator")
+builder.add_edge("orchestrator", tools_condition)
+builder.add_edge("tools", "orechestrator")
+
+sim_agent = builder.compile()
+
+if __name__ == "__main__":
+    prompt = "add a new engineer named Youssef (youssef@example.com), then list all users."
+    result = sim_agent.invoke({"messages": [HumanMessage(content=prompt)]})
+    print(result["messages"][-1].content)
