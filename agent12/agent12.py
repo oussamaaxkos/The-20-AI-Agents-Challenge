@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
-from langgraph.graph.messages import add_messages
+from langgraph.graph.message import add_messages
 from langchaimn_qroq import ChatGroq
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.nodes import ToolNode, tools_condition
