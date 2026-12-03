@@ -1,24 +1,21 @@
+import json
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field 
 
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
+from langchain_groq import ChatGroq
+from langgraph.graph import StateGraph, START
 from langgraph.graph.message import add_messages
-from langchaimn_qroq import ChatGroq
-from langgraph.graph import StateGraph, START, END
-from langgraph.graph.nodes import ToolNode, tools_condition
-import json
+from langgraph.prebuilt import ToolNode, tools_condition
 
 load_dotenv()
-
-
 
 MOCK_USERS = [
     {"id": 101, "name": "Sara", "email": "sara@example.com", "role": "engineer"},
     {"id": 102, "name": "Karim", "email": "karim@example.com", "role": "analyst"},
 ]
+
 
 @tool
 def fetch_api_spec(service_name: str = "Example API") -> str:
@@ -37,10 +34,11 @@ def fetch_api_spec(service_name: str = "Example API") -> str:
                 "method": "POST",
                 "description": "Create a user",
                 "required_body": {"name": "string", "email": "string", "role": "string"},
-            },  
+            },
         ],
     }
     return json.dumps(spec, indent=2)
+
 
 @tool
 def call_rest_api(method: str, path: str, body_json: str = "") -> str:
@@ -56,7 +54,6 @@ def call_rest_api(method: str, path: str, body_json: str = "") -> str:
         except json.JSONDecodeError as e:
             return f"HTTP 400 Bad Request\nInvalid JSON: {e}"
 
-        # Simulate validation error so we can watch the agent self-correct
         missing = [k for k in ("name", "email", "role") if k not in payload]
         if missing:
             return f"HTTP 422 Unprocessable Entity\nMissing required fields: {missing}"
@@ -67,12 +64,14 @@ def call_rest_api(method: str, path: str, body_json: str = "") -> str:
 
     return f"HTTP 404 Not Found\nUnknown route: {method} {path}"
 
-tools = [fetch_api_spec, call_rest_api]
 
+tools = [fetch_api_spec, call_rest_api]
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0).bind_tools(tools)
+
 
 class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
+
 
 def orchestrator_node(state: AgentState) -> dict:
     system = SystemMessage(
@@ -83,15 +82,16 @@ def orchestrator_node(state: AgentState) -> dict:
             "3. If you receive HTTP 400 or 422, fix the payload and retry."
         )
     )
-    return {"messages":[llm.invokr([system, *state["messages"]])]}
+    return {"messages": [llm.invoke([system, *state["messages"]])]}
+
 
 builder = StateGraph(AgentState)
 builder.add_node("orchestrator", orchestrator_node)
 builder.add_node("tools", ToolNode(tools))
 
-builder.add_edge(START, "orechestrator")
-builder.add_edge("orchestrator", tools_condition)
-builder.add_edge("tools", "orechestrator")
+builder.add_edge(START, "orchestrator")
+builder.add_conditional_edges("orchestrator", tools_condition)
+builder.add_edge("tools", "orchestrator")
 
 sim_agent = builder.compile()
 
