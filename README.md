@@ -15,7 +15,7 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 - [x] **Agent 09:** Long-Term Memory Agent
 - [x] **Agent 10:** RAG Agent
 - [x] **Agent 11:** Research Agent
-- [ ] **Agent 12:** API Integration Agent
+- [x] **Agent 12:** API Integration Agent
 - [ ] **Agent 13:** MCP-Enabled Agent
 - [ ] **Agent 14:** Multi-Agent Collaboration System
 - [ ] **Agent 15:** Planner–Executor Agent
