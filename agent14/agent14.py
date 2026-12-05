@@ -177,13 +177,13 @@ workflow.add_node("critic", critic_node)
 workflow.add_node("writer", writer_node)
 
 workflow.add_edge(START, "orchestrator")
-workflow.add_edge("orchestrator", lambda state: state["next_agent"],{
+workflow.add_conditional_edges("orchestrator", lambda state: state["next_agent"],{
     "researcher": "researcher",
     "analyst": "analyst",
     "critic": "critic",
     "writer": "writer",
     "END": END
-}) 
+})
 
 workflow.add_edge("researcher", "orchestrator")
 workflow.add_edge("analyst", "orchestrator")
