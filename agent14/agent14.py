@@ -14,6 +14,11 @@ from langchain.agents import create_agent
 from langchain_core.tools import tool
 from langgraph.types import Command
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
 
 class AgentState(TypedDict):
     user_request: str
@@ -55,7 +60,7 @@ def analysis_tool(data: str) -> Command:
 def critique_tool(report: str) -> Command:
     """ Simulate a critique tool that evaluates a report and provides feedback"""
     # In a real implementation, this would evaluate the report and return feedback
-    return Command( graph=Command.PARENT ,update = {"critic_feedback": f"Critique of '{report}'", "approved": False})
+    return Command( graph=Command.PARENT ,update = {"critic_feedback": f"Critique of '{report}'", "approved": True})
 
 @tool
 def writer_tool(content: str) -> Command:
@@ -80,6 +85,13 @@ analyzer = create_agent(
     system_prompt="""
         You are a technical analyst.
         Analyze the research findings and provide insights.
+
+        TOOL-CALL RULES:
+        - Keep arguments concise.
+        - Avoid unnecessary special characters.
+        - Properly escape JSON string values.
+        - Summarize information when necessary.
+
         Return a detailed technical analysis.
     """
 )
@@ -90,6 +102,15 @@ critiquer = create_agent(
     system_prompt="""
         You are a critic.
         Evaluate the technical analysis and provide constructive feedback.
+
+        IMPORTANT TOOL-CALL RULES:
+        - Keep tool arguments concise.
+        - Never include unnecessary Markdown formatting.
+        - Avoid double quotes inside string values.
+        - Do not generate incomplete JSON.
+        - Properly escape special characters.
+        - Summarize long reports before passing them to tools.
+
         Return feedback on the analysis.
     """
 )
@@ -109,7 +130,7 @@ llm_with_agents = llm.bind_tools([search_tool, analysis_tool, critique_tool, wri
 def orchestrator_node(state:AgentState) -> dict:
     if not state["research_complete"]:
         next_agent = "researcher"
-    elif not state["analysis_comlete"]:
+    elif not state["analysis_complete"]:
         next_agent = "analyst"
     elif not state["approved"]:
         next_agent = "critic"
@@ -191,6 +212,24 @@ workflow.add_edge("critic", "orchestrator")
 workflow.add_edge("writer", "orchestrator")
 
 app = workflow.compile()
+
+result = app.invoke({
+    "user_request": "Research the latest advancements in AI and their applications in healthcare.",
+
+    "research_findings": "",
+    "research_complete": False,
+
+    "technical_analysis": "",
+    "analysis_complete": False,
+
+    "critic_feedback": "",
+    "approved": False,
+
+    "next_agent": "",
+    "final_report": ""
+})
+
+print("Final Report:\n", result["final_report"])
 
 
 
