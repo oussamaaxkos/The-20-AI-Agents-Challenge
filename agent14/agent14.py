@@ -7,7 +7,7 @@ from dotenv import load_dotenv, find_dotenv
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from langchain_mcp_adapters.client import MultiServerMCPClient
-from langgraph.graph import StateGraph, START
+from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain.agents import create_agent
@@ -113,11 +113,87 @@ def orchestrator_node(state:AgentState) -> dict:
         next_agent = "analyst"
     elif not state["approved"]:
         next_agent = "critic"
-    else:
+    elif not state["final_report"]:
         next_agent = "writer"
+    else:
+        next_agent = "END"
     return {
         "next_agent": next_agent
     }
+
+def rsearcher_node(state:AgentState) -> dict:
+    result = rsearcher.invoke({
+        "messages":[
+            HumanMessage(content=state["user_request"])
+        ]
+    })
+
+    return {
+        "research_findings": result["messages"][-1].content,
+        "research_complete":True
+    }
+
+def analyst_node(state:AgentState) -> dict:
+    result = analyzer.invoke({
+        "messages":[
+            HumanMessage(content=state["research_findings"])
+        ]
+    })
+
+    return {
+        "technical_analysis": result["messages"][-1].content,
+        "analysis_complete":True
+    }
+
+def critic_node(state:AgentState) -> dict:
+    result = critiquer.invoke({
+        "messages":[
+            HumanMessage(content=state["technical_analysis"])
+        ]
+    })
+
+    return {
+        "critic_feedback": result["messages"][-1].content,
+        "approved":False
+    }
+
+def writer_node(state:AgentState) -> dict:
+    result = writer.invoke({
+        "messages":[
+            HumanMessage(content=f"{state['research_findings']}\n{state['technical_analysis']}\n{state['critic_feedback']}")
+        ]
+    })
+
+    return {
+        "final_report": result["messages"][-1].content
+    }
+
+workflow = StateGraph(AgentState)
+
+workflow.add_node("orchestrator", orchestrator_node)
+workflow.add_node("researcher", rsearcher_node)
+workflow.add_node("analyst", analyst_node)
+workflow.add_node("critic", critic_node)
+workflow.add_node("writer", writer_node)
+
+workflow.add_edge(START, "orchestrator")
+workflow.add_edge("orchestrator", lambda state: state["next_agent"],{
+    "researcher": "researcher",
+    "analyst": "analyst",
+    "critic": "critic",
+    "writer": "writer",
+    "END": END
+}) 
+
+workflow.add_edge("researcher", "orchestrator")
+workflow.add_edge("analyst", "orchestrator")
+workflow.add_edge("critic", "orchestrator")
+workflow.add_edge("writer", "orchestrator")
+
+app = workflow.compile()
+
+
+
 
 
 
