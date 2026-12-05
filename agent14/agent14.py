@@ -119,16 +119,6 @@ def orchestrator_node(state:AgentState) -> dict:
         "next_agent": next_agent
     }
 
-def research_router(state: AgentState): 
-    if state["research_complete"]:
-        return "analyst"
-    return "researcher"
-
-def critique_router(state: AgentState):
-    if state["approved"]:
-        return "writer"
-    return "analyst"
-
 
 
 
