@@ -107,12 +107,17 @@ writer = create_agent(
 llm_with_agents = llm.bind_tools([search_tool, analysis_tool, critique_tool, writer_tool])
 
 def orchestrator_node(state:AgentState) -> dict:
-    # Orchestrator l    ogic to manage the flow between agents
-    reponse = llm_with_agents.invoke([
-        SystemMessage(content="You are an orchestrator Managing the flow between research, analysis, critique, and writing."),
-        HumanMessage(content=f"User Request: {state['user_request']}"),
-    ])
-
+    if not state["research_complete"]:
+        next_agent = "researcher"
+    elif not state["analysis_comlete"]:
+        next_agent = "analyst"
+    elif not state["approved"]:
+        next_agent = "critic"
+    else:
+        next_agent = "writer"
+    return {
+        "next_agent": next_agent
+    }
 
 def research_router(state: AgentState): 
     if state["research_complete"]:
