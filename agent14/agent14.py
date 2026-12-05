@@ -18,7 +18,10 @@ class AgentState(TypedDict):
     user_request: str
 
     research_findings: str
+    research_complete: bool
+
     technical_analysis: str
+    analysis_complete: bool
 
     critic_feedback: str
     approved: bool
@@ -29,77 +32,28 @@ class AgentState(TypedDict):
 
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
-
 @tool
 def search_tool(query: str) -> str:
-    """
-    Search for information relevant to the user's request.
-
-    Usage conditions:
-    - Use this tool during the research phase.
-    - Gather sufficient information before requesting analysis.
-    - If the information is incomplete, perform additional searches.
-    - Do not proceed to analysis until enough relevant information
-      has been collected.
-
-    Returns:
-        Search results relevant to the query.
-    """
+    """ Simulate a search tool that returns relevant information based on the query"""
+    # In a real implementation, this would perform a search and return results
     return f"Search results for '{query}'"
-
 
 @tool
 def analysis_tool(data: str) -> str:
-    """
-    Analyze research findings and extract technical insights.
-
-    Usage conditions:
-    - Use this tool ONLY after sufficient research data has been collected.
-    - Do not analyze empty, incomplete, or irrelevant research.
-    - Identify key findings, technical details, limitations,
-      and potential contradictions.
-
-    Returns:
-        Structured technical analysis.
-    """
+    """ Simulate an analysis tool that processes data and returns insights"""
+    # In a real implementation, this would analyze the data and return insights
     return f"Analysis of '{data}'"
-
 
 @tool
 def critique_tool(report: str) -> str:
-    """
-    Evaluate the technical analysis and determine whether it
-    is sufficiently accurate and complete.
-
-    Usage conditions:
-    - Use this tool ONLY after the analysis phase is complete.
-    - Identify missing information, incorrect claims,
-      inconsistencies, and weaknesses.
-    - Explicitly provide an approval decision: APPROVED or REJECTED.
-    - If rejected, explain what needs to be improved.
-    - The writer must not be called unless the result is APPROVED.
-
-    Returns:
-        Critique feedback and an approval decision.
-    """
+    """ Simulate a critique tool that evaluates a report and provides feedback"""
+    # In a real implementation, this would evaluate the report and return feedback
     return f"Critique of '{report}'"
-
 
 @tool
 def writer_tool(content: str) -> str:
-    """
-    Generate the final report from approved research and analysis.
-
-    Usage conditions:
-    - Use this tool ONLY after the critique phase.
-    - The critic MUST have explicitly approved the analysis.
-    - Never generate the final report if the critic rejected it.
-    - Never assume approval when the approval status is missing.
-    - Use only validated research and analysis.
-
-    Returns:
-        The final technical report.
-    """
+    """ Simulate a writer tool that generates a final report based on content"""
+    # In a real implementation, this would generate a report based on the content
     return f"Final Report: '{content}'"
 
 
