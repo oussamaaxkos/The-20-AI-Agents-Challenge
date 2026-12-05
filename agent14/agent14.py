@@ -12,7 +12,8 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain.agents import create_agent
 from langchain_core.tools import tool
-
+from langgraph.types import Command
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
 
 class AgentState(TypedDict):
     user_request: str
@@ -26,6 +27,8 @@ class AgentState(TypedDict):
     critic_feedback: str
     approved: bool
 
+    next_agent: str
+
     final_report: str
 
 # in langraph, each agent can be implemented as a node:
@@ -33,30 +36,32 @@ class AgentState(TypedDict):
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
 @tool
-def search_tool(query: str) -> str:
+def search_tool(query: str) -> Command:
     """ Simulate a search tool that returns relevant information based on the query"""
     # In a real implementation, this would perform a search and return results
     research_findings  = f"Research findings for '{query}'"
     research_complete = True
-    return {"research_findings": research_findings, "research_complete": research_complete}
+    return Command( graph=Command.PARENT ,update = {"research_findings": research_findings, "research_complete": research_complete} )
+
+    # if you want a tool inside a nested agent to update the parent graph, LangGraph supports Command.PARENT
 
 @tool
-def analysis_tool(data: str) -> str:
+def analysis_tool(data: str) -> Command:
     """ Simulate an analysis tool that processes data and returns insights"""
     # In a real implementation, this would analyze the data and return insights
-    return {"technical_analysis": f"Analysis of '{data}'", "analysis_complete": True}
+    return Command(graph= Command.PARENT ,update = {"technical_analysis": f"Analysis of '{data}'", "analysis_complete": True})
 
 @tool
-def critique_tool(report: str) -> str:
+def critique_tool(report: str) -> Command:
     """ Simulate a critique tool that evaluates a report and provides feedback"""
     # In a real implementation, this would evaluate the report and return feedback
-    return {"critic_feedback": f"Critique of '{report}'", "approved": False}
+    return Command( graph=Command.PARENT ,update = {"critic_feedback": f"Critique of '{report}'", "approved": False})
 
 @tool
-def writer_tool(content: str) -> str:
+def writer_tool(content: str) -> Command:
     """ Simulate a writer tool that generates a final report based on content"""
     # In a real implementation, this would generate a report based on the content
-    return {"final_report": f"Final report based on '{content}'"}
+    return Command(graph=Command.PARENT ,update = {"final_report": f"Final report based on '{content}'"})
 
 
 rsearcher = create_agent(
@@ -102,7 +107,7 @@ writer = create_agent(
 llm_with_agents = llm.bind_tools([search_tool, analysis_tool, critique_tool, writer_tool])
 
 def orchestrator_node(state:AgentState) -> dict:
-    # Orchestrator logic to manage the flow between agents
+    # Orchestrator l    ogic to manage the flow between agents
     reponse = llm_with_agents.invoke([
         SystemMessage(content="You are an orchestrator Managing the flow between research, analysis, critique, and writing."),
         HumanMessage(content=f"User Request: {state['user_request']}"),
