@@ -36,25 +36,27 @@ llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 def search_tool(query: str) -> str:
     """ Simulate a search tool that returns relevant information based on the query"""
     # In a real implementation, this would perform a search and return results
-    return f"Search results for '{query}'"
+    research_findings  = f"Research findings for '{query}'"
+    research_complete = True
+    return {"research_findings": research_findings, "research_complete": research_complete}
 
 @tool
 def analysis_tool(data: str) -> str:
     """ Simulate an analysis tool that processes data and returns insights"""
     # In a real implementation, this would analyze the data and return insights
-    return f"Analysis of '{data}'"
+    return {"technical_analysis": f"Analysis of '{data}'", "analysis_complete": True}
 
 @tool
 def critique_tool(report: str) -> str:
     """ Simulate a critique tool that evaluates a report and provides feedback"""
     # In a real implementation, this would evaluate the report and return feedback
-    return f"Critique of '{report}'"
+    return {"critic_feedback": f"Critique of '{report}'", "approved": False}
 
 @tool
 def writer_tool(content: str) -> str:
     """ Simulate a writer tool that generates a final report based on content"""
     # In a real implementation, this would generate a report based on the content
-    return f"Final Report: '{content}'"
+    return {"final_report": f"Final report based on '{content}'"}
 
 
 rsearcher = create_agent(
