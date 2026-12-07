@@ -36,24 +36,27 @@ class Plan(BaseModel):
 
 planner_llm = llm.with_structured_output(Plan)
 
-planner_llm = llm.with_structured_output(Plan)
-
-
 
 
 def planner(state: AgentState):
+    response = planner_llm.invoke(
+        f""" 
+        Break this request into clear, sequential tasks:
+        {state['user_request']}
+        Generate all necessary tasks in execution order.
+        """
+    )
 
-    response = llm.with_structured_output(
-        Plan
-    ).invoke(f"""
-    Break this request into clear, sequential tasks:
+    plan = [
+        {
+            "task": step,
+            "completed": False,
+            "result": ""
+        }
+        for step in response.steps
+    ]
+    return {"plan": plan}
 
-    {state['user_request']}
-
-    Generate all necessary tasks in execution order.
-    """)
-
-    return {"plan": response.tasks}
 
 
 
