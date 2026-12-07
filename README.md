@@ -22,7 +22,7 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 
     ## Demo
 
-    ![Project Demo](assets/demo.gif)
+    ![Project Demo](assets/demo15.gif)
 
 - [ ] **Agent 16:** Human-in-the-Loop Agent
 - [ ] **Agent 17:** Secure AI Agent
