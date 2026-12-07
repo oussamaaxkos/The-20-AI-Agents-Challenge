@@ -29,24 +29,31 @@ class AgentState(TypedDict):
 
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
-class Plannes(BaseModel):
-    steps = list[str] = Field(description="Ordered list of atomic, self-contained steps to achieve the objective.")
+class Plan(BaseModel):
+    steps: list[str] = Field(
+        description="Ordered list of atomic, sequential tasks."
+    )
 
-planner_llm = llm.with_structured_output(Plannes)
+planner_llm = llm.with_structured_output(Plan)
+
+planner_llm = llm.with_structured_output(Plan)
 
 
 
-def Planner(state:AgentState) -> dict:
-    if "plan" not in state or not state["plan"]:
-        system_message = SystemMessage(content=f"""Break down the following objective into a clear, ordered list of small, self-contained steps """)
-        human_message = state["user_request"]
-        steps = planner_llm.invoke([ system_message, human_message ])
-        state["plan"] = [{"task": step, "completed": False, "result": ""} for step in steps.steps]
-    else :
-        if all(task["completed"] for task in state["plan"]):
-            system_message = SystemMessage(content=f"""All tasks are completed. Generate a final response based on the results of the tasks.""")
-        else:
-            state["plan"] = [{"tasl": step, "completed":}]
+
+def planner(state: AgentState):
+
+    response = llm.with_structured_output(
+        Plan
+    ).invoke(f"""
+    Break this request into clear, sequential tasks:
+
+    {state['user_request']}
+
+    Generate all necessary tasks in execution order.
+    """)
+
+    return {"plan": response.tasks}
 
 
 
