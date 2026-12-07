@@ -78,7 +78,18 @@ def executor(state: AgentState):
         previous_results.append(response.content)
     return {"plan":plan}
 
-    
+
+builder = StateGraph(AgentState)
+
+builder.add_node("planner", planner)
+builder.add_node("executor", executor)
+
+builder.add_edge(START, "planner")
+builder.add_edge("planner", "executor")
+builder.add_edge("executor", END)
+
+graph = builder.compile()
+
             
 
 
