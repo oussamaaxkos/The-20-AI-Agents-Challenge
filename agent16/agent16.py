@@ -43,3 +43,12 @@ def human_approval(state: AgentState) -> dict:
     state["messages"].append(HumanMessage(content=approval_feedback))
 
 
+def continue_or_end(state: AgentState) -> dict:
+    if state["messages"][-1].content.lower() == "approve":
+        print("Email approved. Ending the process.")
+        return "END"
+    else :
+        return "DraftEmail"
+
+
+    
