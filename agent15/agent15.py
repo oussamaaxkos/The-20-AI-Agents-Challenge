@@ -3,7 +3,6 @@ from dotenv import load_dotenv, find_dotenv
 
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
-from langchain_mcp_adapter.client import MultiServerMCPClient
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -90,19 +89,12 @@ builder.add_edge("executor", END)
 
 graph = builder.compile()
 
-            
+result = graph.invoke({
+    "user_request": "Research LangGraph and explain its main features.",
+    "plan": []
+})
 
-
-
-
-            
-            
-
-
-    
-
-    
-
-
-
-
+for step in result["plan"]:
+    print(f"Task: {step['task']}")
+    print(f"Completed: {step['completed']}")
+    print(f"Result: {step['result']}")
