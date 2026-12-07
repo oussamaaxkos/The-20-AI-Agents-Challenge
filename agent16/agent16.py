@@ -51,4 +51,10 @@ def continue_or_end(state: AgentState) -> dict:
         return "DraftEmail"
 
 
+graph = StateGraph(AgentState)
+graph.add_node("DraftEmail", DraftEmail)
+graph.add_node("human_approval", human_approval)
+graph.add_edge(START, "DraftEmail")
+graph.add_edge("DraftEmail", "human_approval")
+graph.add_edge("human_approval", END)
     
