@@ -36,20 +36,45 @@ planner_llm = llm.with_structured_output(Plannes)
 
 
 
-def Planner(state:AgentState) :
+def Planner(state:AgentState) -> dict:
     if "plan" not in state or not state["plan"]:
         system_message = SystemMessage(content=f"""Break down the following objective into a clear, ordered list of small, self-contained steps """)
         human_message = state["user_request"]
         steps = planner_llm.invoke([ system_message, human_message ])
         state["plan"] = [{"task": step, "completed": False, "result": ""} for step in steps.steps]
     else :
-        # check if all tasks are completed
         if all(task["completed"] for task in state["plan"]):
-            # all tasks are completed, we can generate the final response
-            system_message = SystemMessage(content=f"""All tasks are completed. Generate a final response based on the results of the tasks,""")
+            system_message = SystemMessage(content=f"""All tasks are completed. Generate a final response based on the results of the tasks.""")
         else:
-            # there are still tasks to be completed, we can generate the next task
-            next_task = next(task for task in state["plan"] if not task["completed"])
+            state["plan"] = [{"tasl": step, "completed":}]
+
+
+
+def executor(state:AgentState) -> dict:
+
+    plan = state["plan"]
+
+    for task in plan:
+        if not task["complted"]:
+
+            previous_results = [
+                t["result"] for t in plan if t["completed"]
+            ]
+
+            response = llm.invoke(f""" 
+               Execute this task: {task['task']} 
+               Previous results : {previous_results}
+               """)
+            task["result"] = response.content
+            task["complted"] = True
+            break
+        return {"plan": plan}
+    
+            
+
+
+
+
             
             
 
