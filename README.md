@@ -18,7 +18,7 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 - [x] **Agent 12:** API Integration Agent
 - [x] **Agent 13:** MCP-Enabled Agent
 - [x] **Agent 14:** Multi-Agent Collaboration System
-- [ ] **Agent 15:** Planner–Executor Agent
+    - [ ] **Agent 15:** Planner–Executor Agent
 - [ ] **Agent 16:** Human-in-the-Loop Agent
 - [ ] **Agent 17:** Secure AI Agent
 - [ ] **Agent 18:** Agent Evaluation & Observability
