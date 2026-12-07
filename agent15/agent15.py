@@ -12,7 +12,9 @@ from langgraph.types import Command
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from typing import TypedDict
 from pydantic import BaseModel, Field
-
+from langgraph.config import get_stream_writer
+from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn
 
 load_dotenv()
 
@@ -60,22 +62,54 @@ def planner(state: AgentState):
 
 
 def executor(state: AgentState):
-    plan = state['plan']
+    plan = state["plan"]
     previous_results = []
+    writer = get_stream_writer()
 
-    for task in plan:
-        response = llm.invoke(f""" 
-            Execute the folllowing task:
-            {task['task']}
-            Results from previous tsaks:
-            {previous_results}
-            Use previous results when relevant.
-        """)
-        task['result'] = response.content
-        task['complted'] = True
+    total = len(plan)
 
-        previous_results.append(response.content)
-    return {"plan":plan}
+    for index, task in enumerate(plan, start=1):
+
+        writer({
+            "type": "task_started",
+            "index": index,
+            "total": total,
+            "task": task["task"]
+        })
+
+        prompt = f"""
+        Execute this task:
+        {task['task']}
+
+        Previous results:
+        {previous_results[-2:]}
+
+        Keep your response concise.
+        """
+
+        result = ""
+
+        for chunk in llm.stream(prompt):
+            token = chunk.content
+            if isinstance(token, str):
+                result += token
+                writer({"type": "token", "content": token})
+
+        task["result"] = result
+        task["completed"] = True
+
+        previous_results.append({
+            "task": task["task"],
+            "result": result[:1500]
+        })
+
+        writer({
+            "type": "task_completed",
+            "index": index,
+            "total": total
+        })
+
+    return {"plan": plan}
 
 
 builder = StateGraph(AgentState)
@@ -89,12 +123,60 @@ builder.add_edge("executor", END)
 
 graph = builder.compile()
 
-result = graph.invoke({
-    "user_request": "Research LangGraph and explain its main features.",
-    "plan": []
-})
+console = Console()
 
-for step in result["plan"]:
-    print(f"Task: {step['task']}")
-    print(f"Completed: {step['completed']}")
-    print(f"Result: {step['result']}")
+with Progress(
+    SpinnerColumn(),
+    TextColumn("[bold blue]{task.description}"),
+    BarColumn(),
+    TextColumn("{task.completed}/{task.total}"),
+    TimeElapsedColumn(),
+    console=console
+) as progress:
+
+    progress_id = progress.add_task("Planning...", total=None)
+
+    for mode, data in graph.stream(
+        {
+            "user_request": "Research LangGraph and explain its main features.",
+            "plan": []
+        },
+        stream_mode=["updates", "custom"]
+    ):
+
+        if mode == "updates":
+
+            if "planner" in data:
+                plan = data["planner"]["plan"]
+
+                console.print("\n[bold cyan]Execution Plan:[/bold cyan]")
+
+                for i, task in enumerate(plan, 1):
+                    console.print(f"  {i}. {task['task']}")
+
+                progress.update(
+                    progress_id,
+                    description="Executing tasks",
+                    total=len(plan)
+                )
+
+        elif mode == "custom":
+
+            if data["type"] == "task_started":
+                console.print(
+                    f"\n[bold yellow]Task {data['index']}/{data['total']}:[/bold yellow] "
+                    f"{data['task']}"
+                )
+
+            elif data["type"] == "token":
+                console.print(
+                    data["content"],
+                    end="",
+                    highlight=False
+                )
+
+            elif data["type"] == "task_completed":
+                progress.advance(progress_id)
+                console.print("\n[bold green]✓ Task completed[/bold green]")
+
+console.print("\n[bold green]All tasks completed![/bold green]")
