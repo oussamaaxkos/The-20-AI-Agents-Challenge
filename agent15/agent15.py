@@ -60,25 +60,24 @@ def planner(state: AgentState):
 
 
 
-def executor(state:AgentState) -> dict:
-
-    plan = state["plan"]
+def executor(state: AgentState):
+    plan = state['plan']
+    previous_results = []
 
     for task in plan:
-        if not task["complted"]:
+        response = llm.invoke(f""" 
+            Execute the folllowing task:
+            {task['task']}
+            Results from previous tsaks:
+            {previous_results}
+            Use previous results when relevant.
+        """)
+        task['result'] = response.content
+        task['complted'] = True
 
-            previous_results = [
-                t["result"] for t in plan if t["completed"]
-            ]
+        previous_results.append(response.content)
+    return {"plan":plan}
 
-            response = llm.invoke(f""" 
-               Execute this task: {task['task']} 
-               Previous results : {previous_results}
-               """)
-            task["result"] = response.content
-            task["complted"] = True
-            break
-        return {"plan": plan}
     
             
 
