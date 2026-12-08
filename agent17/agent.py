@@ -5,6 +5,17 @@ from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
 
 from security.input_guard import validate_input
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env from the project root
+env_path = Path(__file__).resolve().parent / ".env"
+load_dotenv(dotenv_path=env_path)
+
+# Verify configuration
+if not os.getenv("GROQ_API_KEY"):
+    raise ValueError("GROQ_API_KEY not found!")
 
 # 1. Define the agent state
 
@@ -22,6 +33,7 @@ llm = ChatGroq(
 
 # 3. Input security node
 def input_security(state: AgentState):
+    print("[SECURITY] Checking user input...")
     result = validate_input(state["user_input"])
 
     return {
