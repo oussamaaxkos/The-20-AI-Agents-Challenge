@@ -24,7 +24,12 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 
     ![Project Demo](assets/demo15.gif)
 
-- [ ] **Agent 16:** Human-in-the-Loop Agent
+- [x] **Agent 16:** Human-in-the-Loop Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo16.gif)
+
 - [ ] **Agent 17:** Secure AI Agent
 - [ ] **Agent 18:** Agent Evaluation & Observability
 - [ ] **Agent 19:** Cost-Optimized Agent
