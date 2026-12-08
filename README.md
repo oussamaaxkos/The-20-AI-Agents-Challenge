@@ -5,6 +5,11 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 ## Project Roadmap
 
 - [x] **Agent 01:** Calculator Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo1.gif)
+
 - [x] **Agent 02:** Multi-Tool Agent
 - [x] **Agent 03:** Structured Output Agent
 - [x] **Agent 04:** Error Handling & Retry Agent
@@ -12,8 +17,23 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 - [x] **Agent 06:** Planning & Task Decomposition Agent
 - [x] **Agent 07:** Reflection & Self-Correction Agent
 - [x] **Agent 08:** Memory-Enabled Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo8.gif)
+
 - [x] **Agent 09:** Long-Term Memory Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo9.gif)
+
 - [x] **Agent 10:** RAG Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo10.gif)
+
 - [x] **Agent 11:** Research Agent
 - [x] **Agent 12:** API Integration Agent
 - [x] **Agent 13:** MCP-Enabled Agent

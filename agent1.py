@@ -1,7 +1,8 @@
+
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode
 from typing import TypedDict, Annotated
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 from langchain_core.tools import tool
 from langgraph.graph.message import add_messages
@@ -9,20 +10,16 @@ from langchain_core.messages import AnyMessage, HumanMessage
 from langgraph.checkpoint.memory import MemorySaver
 import math
 
-
-
 load_dotenv()
+
 
 class AgentState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
 
 
-
-
-
-
-llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0
 )
 
 
@@ -83,7 +80,7 @@ def min_max(numbers: list[float]) -> dict[str, float] | str:
 @tool
 def power(base: float, exponent: float) -> float:
     """Raise a base number to an exponent (base ^ exponent)."""
-    return base**exponent
+    return base ** exponent
 
 
 @tool
@@ -131,18 +128,22 @@ tools = [
 ]
 
 
-llm_with_tools  = llm.bind_tools(tools)
+llm_with_tools = llm.bind_tools(tools)
 
 
-def chat(state:AgentState):
+def chat(state: AgentState):
     response = llm_with_tools.invoke(state["messages"])
-    return {"messages":[response]}
+    return {"messages": [response]}
 
-def condition_tools(state:AgentState):
+
+def condition_tools(state: AgentState):
     tool_calls = state["messages"][-1].tool_calls
-    if tool_calls :
+
+    if tool_calls:
         return "tools"
+
     return END
+
 
 tool_node = ToolNode(tools)
 
@@ -153,34 +154,41 @@ builder.add_node("chat", chat)
 builder.add_node("tools", tool_node)
 
 builder.add_edge(START, "chat")
-builder.add_conditional_edges("chat",
-      condition_tools,
-      {
-          "tools":"tools",
-          END:"chat"
-      }
-      
-      )
 
-builder.add_edge("tools","chat")
+builder.add_conditional_edges(
+    "chat",
+    condition_tools,
+    {
+        "tools": "tools",
+        END: END
+    }
+)
 
+builder.add_edge("tools", "chat")
 
 
 memory = MemorySaver()
+
 graph = builder.compile(checkpointer=memory)
 
 
-config = {"configurable": {"thread_id": "terminal-session-1"}}
+config = {
+    "configurable": {
+        "thread_id": "terminal-session-1"
+    }
+}
 
-# 3. Terminal chat loop
+
 while True:
     user_input = input("You: ")
+
     if user_input.strip().lower() in ["exit", "quit"]:
         print("Goodbye!")
         break
 
     response = graph.invoke(
         {"messages": [HumanMessage(content=user_input)]},
-        config=config,
+        config=config
     )
+
     print(f"Agent: {response['messages'][-1].content}\n")

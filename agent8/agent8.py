@@ -1,10 +1,10 @@
 import json
 import sqlite3
+import uuid
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
 
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain_core.messages import (
     AnyMessage,
     HumanMessage,
@@ -18,15 +18,29 @@ from langgraph.graph.message import add_messages
 load_dotenv()
 
 conn = sqlite3.connect("conversations.db")
+conn.execute("PRAGMA foreign_keys = ON")
+
 conn.execute("""
-    CREATE TABLE IF NOT EXISTS conversations (
-        id TEXT PRIMARY KEY,
-        messages TEXT,
-        facts TEXT
+    CREATE TABLE IF NOT EXISTS users (
+        user_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        facts TEXT NOT NULL
     )
 """)
 
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
+conn.execute("""
+    CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        messages TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+    )
+""")
+
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0
+)
 
 
 class AgentState(TypedDict):
@@ -34,30 +48,71 @@ class AgentState(TypedDict):
     facts: list[str]
 
 
-class FactExtractionResult(BaseModel):
-    facts: list[str] = Field(
-        description="A list of relevant facts extracted from the provided information."
+def create_user(name: str, user_id: str | None = None) -> str:
+    uid = user_id or str(uuid.uuid4())[:8]
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO users (user_id, name, facts) VALUES (?, ?, ?)",
+        (uid, name, json.dumps([]))
     )
+    conn.commit()
+    if cur.rowcount == 0:
+        raise ValueError(f"User ID '{uid}' already exists.")
+    return uid
 
 
-llm_with_structured_output = llm.with_structured_output(FactExtractionResult)
+def list_users() -> list[tuple[str, str]]:
+    return conn.execute("SELECT user_id, name FROM users").fetchall()
 
 
-def load_conv(conv_id: str) -> tuple[list, list[str]]:
+def get_user(user_id: str) -> tuple[str, list[str]] | None:
     row = conn.execute(
-        "SELECT messages, facts FROM conversations WHERE id = ?", (conv_id,)
+        "SELECT name, facts FROM users WHERE user_id = ?",
+        (user_id,)
     ).fetchone()
+
     if not row:
-        return [], []
-    return messages_from_dict(json.loads(row[0])), json.loads(row[1])
+        return None
+
+    return row[0], json.loads(row[1])
 
 
-def save_conv(conv_id: str, messages: list, facts: list[str]):
-    msg_data = json.dumps(messages_to_dict(messages))
-    facts_data = json.dumps(facts)
+def save_user_facts(user_id: str, facts: list[str]):
     conn.execute(
-        "INSERT OR REPLACE INTO conversations (id, messages, facts) VALUES (?, ?, ?)",
-        (conv_id, msg_data, facts_data),
+        "UPDATE users SET facts = ? WHERE user_id = ?",
+        (json.dumps(facts), user_id)
+    )
+    conn.commit()
+
+
+def list_user_convs(user_id: str) -> list[str]:
+    rows = conn.execute(
+        "SELECT id FROM conversations WHERE user_id = ?",
+        (user_id,)
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def load_conv(conv_id: str, user_id: str) -> list[AnyMessage]:
+    row = conn.execute(
+        "SELECT user_id, messages FROM conversations WHERE id = ?",
+        (conv_id,)
+    ).fetchone()
+
+    if not row:
+        return []
+
+    if row[0] != user_id:
+        raise ValueError(f"Conversation '{conv_id}' belongs to another user.")
+
+    return messages_from_dict(json.loads(row[1]))
+
+
+def save_conv(conv_id: str, user_id: str, messages: list[AnyMessage]):
+    msg_data = json.dumps(messages_to_dict(messages))
+
+    conn.execute(
+        "INSERT OR REPLACE INTO conversations (id, user_id, messages) VALUES (?, ?, ?)",
+        (conv_id, user_id, msg_data),
     )
     conn.commit()
 
@@ -66,21 +121,35 @@ def chat(state: AgentState) -> dict:
     existing_facts = state.get("facts", [])
 
     chat_prompt = [
-        SystemMessage(content=f"You are a helpful assistant. Known user facts: {existing_facts}"),
+        SystemMessage(
+            content=f"You are a helpful assistant. Known user facts: {existing_facts}"
+        ),
         *state["messages"],
     ]
+
     response = llm.invoke(chat_prompt)
 
     fact_prompt = [
         SystemMessage(
             content=(
+                "Extract durable facts about the user from the conversation. "
                 f"Existing facts: {existing_facts}\n"
-                "Update and deduplicate the list of durable facts about the user based on the conversation."
+                "Return ONLY valid JSON in this exact format: "
+                '{"facts": ["fact 1", "fact 2"]}. '
+                "Preserve relevant existing facts and avoid duplicates. "
+                "Do not invent facts."
             )
         ),
         *state["messages"],
     ]
-    facts = llm_with_structured_output.invoke(fact_prompt).facts
+
+    fact_response = llm.invoke(fact_prompt)
+
+    try:
+        extracted = json.loads(fact_response.content)
+        facts = extracted.get("facts", existing_facts)
+    except (json.JSONDecodeError, TypeError):
+        facts = existing_facts
 
     return {
         "messages": [response],
@@ -92,28 +161,75 @@ graph = StateGraph(AgentState)
 graph.add_node("chat", chat)
 graph.add_edge(START, "chat")
 graph.add_edge("chat", END)
-
 app = graph.compile()
 
 
 if __name__ == "__main__":
-    conv_id = "id1"
-    messages, facts = load_conv(conv_id)
-
     try:
         while True:
+            action = input("Enter [1] to create a new user, or [2] to load an existing user: ").strip()
+            if action in {"1", "2"}:
+                break
+            print("Invalid choice. Please enter 1 or 2.\n")
+
+        if action == "1":
+            name = input("Enter new user name: ").strip() or "User"
+            while True:
+                custom_id = input("Enter custom user ID (or press Enter to auto-generate): ").strip()
+                try:
+                    user_id = create_user(name, custom_id or None)
+                    print(f"Created user '{name}' with ID: {user_id}")
+                    break
+                except ValueError as e:
+                    print(f"{e} Try a different ID.")
+        else:
+            existing = list_users()
+            if existing:
+                print("Existing users:", ", ".join(f"{uid} ({uname})" for uid, uname in existing))
+            user_id = input("Enter existing user ID: ").strip()
+
+        user_data = get_user(user_id)
+        if not user_data:
+            print("User not found.")
+            exit()
+
+        user_name, facts = user_data
+
+        user_convs = list_user_convs(user_id)
+        if user_convs:
+            print("Your existing chats:", ", ".join(user_convs))
+
+        conv_id = input("Enter conversation ID (or press Enter for a new chat): ").strip() or str(uuid.uuid4())[:8]
+        messages = load_conv(conv_id, user_id)
+
+        print(f"\nLogged in as {user_name} (User ID: {user_id}) | Chat ID: {conv_id}")
+        if facts:
+            print(f"Loaded user facts: {facts}")
+
+        while True:
             user_input = input("\nYou: ").strip()
+            if not user_input:
+                continue
             if user_input.lower() in {"exit", "quit"}:
                 break
 
             messages.append(HumanMessage(content=user_input))
-            result = app.invoke({"messages": messages, "facts": facts})
+
+            result = app.invoke({
+                "messages": messages,
+                "facts": facts
+            })
 
             messages = result["messages"]
             facts = result["facts"]
 
-            print("AI:", messages[-1].content)
-            print("Saved Facts:", facts)
+            save_conv(conv_id, user_id, messages)
+            save_user_facts(user_id, facts)
+
+            print(f"\nAI: {messages[-1].content}")
+
+    except (KeyboardInterrupt, ValueError) as e:
+        if isinstance(e, ValueError):
+            print(f"\nError: {e}")
     finally:
-        save_conv(conv_id, messages, facts)
-        print(f"\nConversation '{conv_id}' saved.")
+        conn.close()

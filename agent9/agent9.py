@@ -1,10 +1,11 @@
+
 import json
 import sqlite3
 from pathlib import Path
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
 
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain_core.tools import tool
 from langchain_core.runnables import RunnableConfig
 from langchain_core.messages import (
@@ -29,7 +30,11 @@ with open(BASE_DIR / "schema.sql", "r", encoding="utf-8") as f:
     conn.executescript(f.read())
 conn.commit()
 
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
+# GROQ LLM
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0
+)
 
 
 # 2. Agent State
@@ -56,8 +61,10 @@ def ensure_user(user_id: str, username: str | None = None):
 def load_conversation(conv_id: str, user_id: str) -> list[AnyMessage]:
     ensure_user(user_id)
     row = conn.execute(
-        "SELECT messages FROM conversations WHERE conv_id = ?", (conv_id,)
+        "SELECT messages FROM conversations WHERE conv_id = ?",
+        (conv_id,)
     ).fetchone()
+
     if not row:
         conn.execute(
             "INSERT INTO conversations (conv_id, user_id, messages) VALUES (?, ?, '[]')",
@@ -65,12 +72,17 @@ def load_conversation(conv_id: str, user_id: str) -> list[AnyMessage]:
         )
         conn.commit()
         return []
+
     return messages_from_dict(json.loads(row[0]))
 
 
 def save_conversation(conv_id: str, messages: list[AnyMessage]):
     conn.execute(
-        "UPDATE conversations SET messages = ?, updated_at = CURRENT_TIMESTAMP WHERE conv_id = ?",
+        """
+        UPDATE conversations
+        SET messages = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE conv_id = ?
+        """,
         (json.dumps(messages_to_dict(messages)), conv_id),
     )
     conn.commit()
@@ -85,9 +97,12 @@ def _get_user_id(config: RunnableConfig) -> str:
 def read_facts(config: RunnableConfig) -> list[str]:
     """Read all stored long-term facts for the current user."""
     user_id = _get_user_id(config)
+
     row = conn.execute(
-        "SELECT facts FROM user_profiles WHERE user_id = ?", (user_id,)
+        "SELECT facts FROM user_profiles WHERE user_id = ?",
+        (user_id,)
     ).fetchone()
+
     return json.loads(row[0]) if row else []
 
 
@@ -96,6 +111,7 @@ def add_facts(new_facts: list[str], config: RunnableConfig) -> str:
     """Append new durable facts about the user without duplicates."""
     user_id = _get_user_id(config)
     current = read_facts.invoke({}, config=config)
+
     merged = list(dict.fromkeys([*current, *new_facts]))
 
     conn.execute(
@@ -109,6 +125,7 @@ def add_facts(new_facts: list[str], config: RunnableConfig) -> str:
         (user_id, json.dumps(merged)),
     )
     conn.commit()
+
     return f"Added facts. Total stored: {len(merged)}"
 
 
@@ -116,6 +133,9 @@ def add_facts(new_facts: list[str], config: RunnableConfig) -> str:
 def update_facts(updated_facts: list[str], config: RunnableConfig) -> str:
     """Replace the user's stored facts list with an updated, deduplicated list."""
     user_id = _get_user_id(config)
+
+    updated_facts = list(dict.fromkeys(updated_facts))
+
     conn.execute(
         """
         INSERT INTO user_profiles (user_id, facts, updated_at)
@@ -127,6 +147,7 @@ def update_facts(updated_facts: list[str], config: RunnableConfig) -> str:
         (user_id, json.dumps(updated_facts)),
     )
     conn.commit()
+
     return f"Updated facts. Total stored: {len(updated_facts)}"
 
 
@@ -135,18 +156,34 @@ def delete_facts(facts_to_remove: list[str], config: RunnableConfig) -> str:
     """Remove specific outdated or forgotten facts from the user's profile."""
     user_id = _get_user_id(config)
     current = read_facts.invoke({}, config=config)
+
     remove_set = {f.strip().lower() for f in facts_to_remove}
-    remaining = [f for f in current if f.strip().lower() not in remove_set]
+
+    remaining = [
+        f for f in current
+        if f.strip().lower() not in remove_set
+    ]
 
     conn.execute(
-        "UPDATE user_profiles SET facts = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+        """
+        UPDATE user_profiles
+        SET facts = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ?
+        """,
         (json.dumps(remaining), user_id),
     )
     conn.commit()
+
     return f"Removed matching facts. Remaining: {len(remaining)}"
 
 
-memory_tools = [read_facts, add_facts, update_facts, delete_facts]
+memory_tools = [
+    read_facts,
+    add_facts,
+    update_facts,
+    delete_facts
+]
+
 llm_with_tools = llm.bind_tools(memory_tools)
 
 
@@ -163,12 +200,17 @@ def chat_node(state: AgentState, config: RunnableConfig) -> dict:
             "- Use `update_facts` when an existing fact changes or needs consolidation.\n"
             "- Use `delete_facts` when the user asks you to forget specific facts.\n"
             "- Do NOT store temporary or one-off questions.\n"
-            "- Answer naturally using known facts without saying 'According to my database, the answer should be short`"
+            "- Answer naturally using known facts.\n"
+            "- Do not claim a fact was saved unless the tool executed successfully."
         )
     )
 
     recent_messages = state["messages"][-12:]
-    response = llm_with_tools.invoke([system_prompt, *recent_messages], config=config)
+
+    response = llm_with_tools.invoke(
+        [system_prompt, *recent_messages],
+        config=config
+    )
 
     return {
         "messages": [response],
@@ -177,6 +219,7 @@ def chat_node(state: AgentState, config: RunnableConfig) -> dict:
 
 
 builder = StateGraph(AgentState)
+
 builder.add_node("chat", chat_node)
 builder.add_node("tools", ToolNode(memory_tools))
 
@@ -187,21 +230,35 @@ builder.add_edge("tools", "chat")
 app = builder.compile()
 
 
-# 6. CLI Session Loop (Load once on start, save once on exit)
+# 6. CLI Session Loop
 def run_session(user_id: str, conv_id: str):
-    config = {"configurable": {"user_id": user_id, "conv_id": conv_id}}
+    config = {
+        "configurable": {
+            "user_id": user_id,
+            "conv_id": conv_id
+        }
+    }
+
     messages = load_conversation(conv_id, user_id)
     facts = read_facts.invoke({}, config=config)
 
-    print(f"User: '{user_id}' | Conversation: '{conv_id}' | Loaded {len(messages)} messages, {len(facts)} facts.")
+    print(
+        f"User: '{user_id}' | Conversation: '{conv_id}' | "
+        f"Loaded {len(messages)} messages, {len(facts)} facts."
+    )
 
     try:
         while True:
             user_input = input("\nYou: ").strip()
+
             if user_input.lower() in {"exit", "quit"}:
                 break
 
+            if not user_input:
+                continue
+
             messages.append(HumanMessage(content=user_input))
+
             result = app.invoke(
                 {
                     "user_id": user_id,
@@ -213,10 +270,13 @@ def run_session(user_id: str, conv_id: str):
             )
 
             messages = result["messages"]
-            facts = result["facts"]
+
+            # Refresh facts after tool execution
+            facts = read_facts.invoke({}, config=config)
 
             print("AI:", messages[-1].content)
             print("Profile Facts:", facts)
+
     finally:
         save_conversation(conv_id, messages)
         print(f"\nSaved conversation '{conv_id}' to agent_memory.db.")
