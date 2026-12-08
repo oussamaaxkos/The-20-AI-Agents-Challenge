@@ -1,0 +1,31 @@
+
+{
+  "application": "E-commerce API",
+  "incident": "Customers cannot complete checkout",
+  "logs": [
+    {
+      "timestamp": "2026-12-08T14:30:00",
+      "level": "ERROR",
+      "service": "checkout-api",
+      "message": "Database connection timeout"
+    },
+    {
+      "timestamp": "2026-12-08T14:30:05",
+      "level": "ERROR",
+      "service": "database",
+      "message": "Connection pool exhausted"
+    },
+    {
+      "timestamp": "2026-12-08T14:30:10",
+      "level": "WARNING",
+      "service": "checkout-api",
+      "message": "Retry limit exceeded"
+    },
+    {
+      "timestamp": "2026-12-08T14:30:15",
+      "level": "ERROR",
+      "service": "checkout-api",
+      "message": "HTTP 500 returned to customer"
+    }
+  ]
+}

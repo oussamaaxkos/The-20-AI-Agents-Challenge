@@ -1,0 +1,21 @@
+
+{
+  "application": "E-commerce API",
+  "metrics": {
+    "cpu_usage_percent": 35,
+    "memory_usage_percent": 72,
+    "api_error_rate_percent": 45,
+    "database_connections": 100,
+    "max_database_connections": 100
+  },
+  "database": {
+    "status": "running",
+    "active_connections": 100,
+    "idle_connections": 0,
+    "max_connections": 100
+  },
+  "services": {
+    "checkout_api": "healthy",
+    "database": "running"
+  }
+}
