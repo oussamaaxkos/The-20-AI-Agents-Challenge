@@ -55,6 +55,26 @@ def llm_node(state: AgentState):
         "response": result.content
     }
 
+# 6. Build the graph
+builder = StateGraph(AgentState)
 
+builder.add_node("input_security", input_security)
+builder.add_node("llm_node", llm_node)
 
+builder.add_edge(START, "input_security")
+
+builder.add_conditional_edges(
+    "input_security",
+    route_after_security,
+    {
+        "continue": "llm_node",
+        "reject": END
+    }
+)
+
+builder.add_edge("llm_node", END)
+
+# 7. Compile
+
+agent = builder.compile()
 
