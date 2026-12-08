@@ -57,7 +57,7 @@ def report_node(state: IncidentState):
         "- Label anything not shown in the findings as a hypothesis.\n"
         "- Give confidence as Low, Medium or High, without percentages.\n\n"
         f"{findings(state)}\n\nPROPOSED SOLUTION:\n{state['solution']}"
-        "- Say 'first logged at', never 'began at'.\n"
+        "\n- Say 'first logged at', never 'began at'.\n"
     )
     return {"report": llm.invoke(prompt).content}
 

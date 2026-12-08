@@ -19,7 +19,9 @@ class Verdict(BaseModel):
 
 def normalize(text):
     text = unicodedata.normalize("NFKC", text).lower()
-    return re.sub(r"[\u2010-\u2015-]", " ", text)
+    text = re.sub(r"[\u2010-\u2015-]", " ", text)
+    text = re.sub(r"\s*percent\b", "%", text)
+    return re.sub(r"\s*/\s*", "/", text)
 
 
 def check_root_cause(report, case):
@@ -39,7 +41,11 @@ def check_tools(tools):
 def judge_grounding(report):
     judge = ChatGroq(
         model="openai/gpt-oss-120b", temperature=0
-    ).with_structured_output(Verdict)
+    ).with_structured_output(
+        Verdict,
+        method="json_schema",
+        strict=True,
+    )
 
     data = (
         f"LOGS AND INCIDENT: {load_logs()}\n"

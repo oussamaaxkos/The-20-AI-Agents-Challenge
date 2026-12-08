@@ -32,3 +32,17 @@ def save_run(total_seconds):
             print("   Error:", e["error"])
     print(f"Total: {run['total_seconds']}s")
     events.clear()
+
+
+def load_runs():
+    """Load saved runs from the JSON Lines metrics file."""
+    if not RUNS_FILE.exists():
+        return []
+
+    runs = []
+    with open(RUNS_FILE, "r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+            if line:
+                runs.append(json.loads(line))
+    return runs
