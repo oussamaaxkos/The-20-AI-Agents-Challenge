@@ -9,6 +9,7 @@ from evaluation.evaluators import (
     judge_grounding,
 )
 from observability.metrics import save_run
+from observability.tracing import report_langsmith_status
 
 
 def evaluate_case(case):
@@ -61,6 +62,7 @@ def run_evaluation(cases=None):
 
 
 def main():
+    report_langsmith_status()
     return run_evaluation()
 
 

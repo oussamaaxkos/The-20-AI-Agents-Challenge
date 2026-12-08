@@ -1,5 +1,6 @@
 langgraph
 langchain-core
 langchain-groq
+langsmith>=0.14.9
 python-dotenv
 pydantic
