@@ -8,6 +8,11 @@ from agents.log_analyzer import analyze_logs
 from agents.metrics_analyzer import analyze_metrics
 from agents.solution_planner import plan_solution
 
+import time
+
+from observability.metrics import save_run
+from observability.tracing import traced
+
 load_dotenv()
 
 
@@ -43,19 +48,25 @@ def report_node(state: IncidentState):
     llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
     prompt = (
         "Write a short incident report with these sections: Summary, "
-        "Root Cause, Evidence, Recommendations, Confidence. "
-        "Use only the information below. Separate proven facts from "
-        "hypotheses.\n\n"
+        "Root Cause, Evidence, Recommendations, Confidence.\n"
+        "Rules:\n"
+        "- The incident is ONGOING. No action has been taken yet.\n"
+        "- Recommendations are proposals only.\n"
+        "- Do not say spiked, normal or baseline: there is no history "
+        "or threshold data.\n"
+        "- Label anything not shown in the findings as a hypothesis.\n"
+        "- Give confidence as Low, Medium or High, without percentages.\n\n"
         f"{findings(state)}\n\nPROPOSED SOLUTION:\n{state['solution']}"
+        "- Say 'first logged at', never 'began at'.\n"
     )
     return {"report": llm.invoke(prompt).content}
 
 
 graph = StateGraph(IncidentState)
-graph.add_node("logs", logs_node)
-graph.add_node("metrics", metrics_node)
-graph.add_node("planner", planner_node)
-graph.add_node("final_report", report_node)
+graph.add_node("logs", traced("logs", logs_node))
+graph.add_node("metrics", traced("metrics", metrics_node))
+graph.add_node("planner", traced("planner", planner_node))
+graph.add_node("final_report", traced("final_report", report_node))
 
 graph.add_edge(START, "logs")
 graph.add_edge(START, "metrics")
@@ -67,7 +78,11 @@ investigator = graph.compile()
 
 
 if __name__ == "__main__":
-    result = investigator.invoke(
-        {"incident": "Customers cannot complete checkout. Investigate."}
-    )
-    print(result["report"])
+    start = time.perf_counter()
+    try:
+        result = investigator.invoke(
+            {"incident": "Customers cannot complete checkout. Investigate."}
+        )
+        print(result["report"])
+    finally:
+        save_run(time.perf_counter() - start)

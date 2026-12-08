@@ -4,13 +4,12 @@ from langchain_groq import ChatGroq
 
 load_dotenv()
 
-PROMPT = """ You are a DevOps solution planner.
+PROMPT = """You are a DevOps solution planner.
 Based only on the findings provided, propose:
 1. Immediate actions to restore service
 2. Permanent fixes
 3. How to verify the fix worked
-Flag risky actions that need human approval. Do not invent evidence.
-"""
+Flag risky actions that need human approval. Do not invent evidence."""
 
 
 def plan_solution(findings: str) -> str:
