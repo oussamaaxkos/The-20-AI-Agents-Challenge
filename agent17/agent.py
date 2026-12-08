@@ -1,0 +1,60 @@
+from typing import TypedDict
+
+from langgraph.graph import StateGraph, START, END
+from langchain_groq import ChatGroq
+from langchain_core.messages import SystemMessage, HumanMessage
+
+from security.input_guard import validate_input
+
+# 1. Define the agent state
+
+class AgentState(TypedDict):
+    user_input: str
+    is_valid: bool
+    security_reason: str
+    response: str
+
+# 2. Initialize Groq
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0,
+)
+
+# 3. Input security node
+def input_security(state: AgentState):
+    result = validate_input(state["user_input"])
+
+    return {
+        "is_valid": result.allowed,
+        "security_reason": result.reason,
+        "response": (
+            "" if result.allowed
+            else f"Request rejected: {result.reason}"
+        )
+    }
+
+# 4. Routing function
+def route_after_security(state: AgentState):
+    if state["is_valid"]:
+        return "continue"
+    return "reject"
+
+# 5. LLM node
+def llm_node(state: AgentState):
+    messages = [
+        SystemMessage(
+            content="You are a helpful AI assistant."
+            "Answer the user's request clearly."
+        ),
+        HumanMessage(content=state["user_input"])
+    ]
+
+    result = llm.invoke(messages)
+
+    return {
+        "response": result.content
+    }
+
+
+
+
