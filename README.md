@@ -51,7 +51,17 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
     ![Project Demo](assets/demo16.gif)
 
 - [ ] **Agent 17:** Secure AI Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo17.gif)
+
 - [ ] **Agent 18:** Agent Evaluation & Observability
+
+    ## Demo
+
+    ![Project Demo](assets/demo18.gif)
+
 - [ ] **Agent 19:** Cost-Optimized Agent
 - [ ] **Agent 20:** Production-Ready AI Agent
 
