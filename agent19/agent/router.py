@@ -78,10 +78,12 @@ class TaskComplexityAnalyzer:
             if phrase in text
         ]
 
-        if matched_phrases:
-            score += 1
+        if matched_keywords:
+            keyword_score = min(len(matched_keywords), 3)
+            score += keyword_score
+
             reasons.append(
-                f"Complex instructions: {matched_phrases}"
+                f"Advanced topics: {matched_keywords}"
             )
 
         # 4. Multiple requested actions
