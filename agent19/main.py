@@ -68,6 +68,8 @@ def main():
                     max_tokens=optimized.max_output_tokens
                 )
 
+                print("optimized_model:",optimized_model)
+
                 response = optimized_model.invoke(
                     optimized.prompt
                 )
