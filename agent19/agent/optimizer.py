@@ -6,8 +6,7 @@ class OptimizationResult:
     prompt: str
     max_output_tokens: int
     original_characters: int
-    optmized_characters: int
-
+    optimized_characters: int
 
 class TokenOptimizer:
 
@@ -15,11 +14,8 @@ class TokenOptimizer:
     COMPLEX_MAX_TOKENS = 512
 
     def optimize(self, query: str, complexity: str):
-        optimized_prompt = re.sub(
-            r"[ \t]",
-            " ",
-            query
-        )
+        
+        optimized_prompt = re.sub(r"[ \t]+", " ", query).strip()
 
         optimized_prompt = re.sub(
             r"\n{3,}",
