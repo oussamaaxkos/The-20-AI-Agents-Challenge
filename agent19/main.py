@@ -1,7 +1,6 @@
-
 from agent.router import ModelRouter
 from agent.optimizer import TokenOptimizer
-from agent.cost_tracker import CostTracker
+from agent.cost_tracker import CostTracker, BudgetExceededError
 from agent.cache import SemanticCache
 
 
@@ -13,6 +12,7 @@ def main():
     cache = SemanticCache()
 
     print("=== Agent 19: Cost-Optimized Agent ===")
+    print(f"Max Budget: ${tracker.max_budget:.6f}")
     print("Type 'exit' to stop.\n")
 
     while True:
@@ -31,7 +31,7 @@ def main():
             print("Selected:", decision.model_name)
             print("Reasons:", decision.reasons)
 
-            # 2. Check semantic cache
+            # 2. Check semantic cache (Cache HIT costs $0.00, allowed even if budget is 0)
             cached = cache.get(
                 query,
                 decision.model_name
@@ -52,6 +52,9 @@ def main():
                 print("Cache MISS!")
                 print("Similarity:", round(cached["similarity"], 4))
 
+                # Enforce MAX_BUDGET before making a paid LLM call
+                tracker.ensure_within_budget()
+
                 # 3. Optimize prompt
                 optimized = optimizer.optimize(
                     query,
@@ -68,8 +71,6 @@ def main():
                     max_tokens=optimized.max_output_tokens
                 )
 
-                print("optimized_model:",optimized_model)
-
                 response = optimized_model.invoke(
                     optimized.prompt
                 )
@@ -79,8 +80,8 @@ def main():
                 print("\n--- Agent Response ---")
                 print(answer)
 
-                # 5. Track actual usage
-                usage = tracker.record(response)
+                # 5. Track actual usage and USD cost
+                usage = tracker.record(response, decision.model_name)
 
                 print("\n--- Request Usage ---")
                 print("Input tokens:", usage["input_tokens"])
@@ -89,6 +90,8 @@ def main():
                     "Total tokens:",
                     usage["input_tokens"] + usage["output_tokens"]
                 )
+                print(f"Request cost: ${usage['request_cost']:.6f}")
+                print(f"Remaining budget: ${usage['remaining_budget']:.6f}")
 
                 # 6. Store answer in cache
                 cache.store(
@@ -98,6 +101,9 @@ def main():
                 )
 
                 print("\nAnswer stored in semantic cache.")
+
+        except BudgetExceededError as e:
+            print(f"\n--- Budget Limit Reached ---\n{e}")
 
         except Exception as e:
             print("Execution error:", e)

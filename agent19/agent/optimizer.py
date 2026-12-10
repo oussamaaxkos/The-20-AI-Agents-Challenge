@@ -10,8 +10,8 @@ class OptimizationResult:
 
 class TokenOptimizer:
 
-    SIMPLE_MAX_TOKENS = 128
-    COMPLEX_MAX_TOKENS = 512
+    SIMPLE_MAX_TOKENS = 1024 * 5
+    COMPLEX_MAX_TOKENS = 1024 * 7 
 
     def optimize(self, query: str, complexity: str):
         
