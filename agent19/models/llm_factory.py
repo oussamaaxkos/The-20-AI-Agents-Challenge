@@ -18,5 +18,6 @@ def get_powerful_model():
         model=POWERFUL_MODEL,
         api_key=GROQ_API_KEY,
         temperature=0
-    )   
+    )
+
 
