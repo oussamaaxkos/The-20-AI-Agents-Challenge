@@ -63,6 +63,11 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
     ![Project Demo](assets/demo18.gif)
 
 - [ ] **Agent 19:** Cost-Optimized Agent
+
+    ## Demo
+
+    ![Project Demo](assets/demo19.gif)
+
 - [ ] **Agent 20:** Production-Ready AI Agent
 
 
