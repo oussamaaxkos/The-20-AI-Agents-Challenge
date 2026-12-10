@@ -73,7 +73,7 @@ class CostTracker:
             "output_tokens": usage.get("completion_tokens", 0),
         }
 
-    def record(self, response, model_name):
+    def record(self, response, model_name="openai/gpt-oss-20b"):
         usage = self.extract_usage(response)
 
         input_tokens = usage["input_tokens"]

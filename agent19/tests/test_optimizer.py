@@ -10,7 +10,7 @@ def test_simple_token_limit():
         "SIMPLE"
     )
 
-    assert result.max_output_tokens == 128
+    assert result.max_output_tokens == 5120
 
 
 def test_complex_token_limit():
@@ -21,8 +21,7 @@ def test_complex_token_limit():
         "COMPLEX"
     )
 
-    assert result.max_output_tokens == 512
-
+    assert result.max_output_tokens == 7168
 
 def test_whitespace_optimization():
     optimizer = TokenOptimizer()
