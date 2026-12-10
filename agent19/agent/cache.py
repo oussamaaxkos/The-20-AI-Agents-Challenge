@@ -68,9 +68,13 @@ class SemanticCache:
 
         for stored_embedding, answer in rows:
 
+            if not answer or not answer.strip():
+                continue
+
             stored_vector = np.array(
                 json.loads(stored_embedding)
             )
+
 
             similarity = float(
                 np.dot(query_embedding, stored_vector)
@@ -80,7 +84,7 @@ class SemanticCache:
                 best_score = similarity
                 best_answer = answer
 
-        if best_score >= self.similarity_threshold:
+        if (best_score >= self.similarity_threshold and best_answer is not None):
             return {
                 "hit": True,
                 "answer": best_answer,
@@ -94,6 +98,10 @@ class SemanticCache:
         }
 
     def store(self, query, answer, model_name):
+
+        if not answer or not answer.strip():
+            print("Skipping cache: empty answer.")
+            return
 
         embedding = self._get_embedding(query)
 
