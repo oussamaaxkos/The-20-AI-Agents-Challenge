@@ -2,13 +2,14 @@ import ast
 import operator
 from datetime import datetime, timezone
 from langchain_core.tools import tool
+from app.rag.vector_store import retrieve_documents
 
 
 _OPERATORS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
-    ast.Div: operator.trediv,
+    ast.Div: operator.truediv,
     ast.Pow: operator.pow,
     ast.USub: operator.neg
 }
@@ -36,6 +37,19 @@ def calculate_expression(expression: str) -> str:
         return str(result)
     except Exception as exc:
         return f"Calculation error: {exc}"
+
+@tool
+def search_documents(query: str) -> str:
+    """Search the uploaded research knowledge base for relevant facts and excerpts."""
+    docs = retrieve_documents(query, k=3)
+    if not docs:
+        return "No relevant documents found in the knowledge base."
+
+    formatted = []
+    for i, doc in enumerate(docs, start=1):
+        source = doc.metadata.get("source", "unknown")
+        formatted.append(f"[{i}] (Source: {source})\n{doc.page_content}")
+    return "\n\n".join(formatted)
 
 def get_tools() -> list:
     """Return all registered tools available to the research agent."""

@@ -12,6 +12,13 @@ class Settings(BaseSettings):
     MODEL_NAME: str = "openai/gpt-oss-120b"
     TEMPERATURE: float = 0.0
 
+    # RAG / Vector Store
+    QDRANT_PATH: str = "./data/qdrant_db"
+    QDRANT_COLLECTION: str = "research_docs"
+    VECTOR_DIM: int = 256
+    CHUNK_SIZE: int = 800
+    CHUNK_OVERLAP: int = 120
+
     # LangSmith
     LANGSMITH_API_KEY: str | None = None
     LANGSMITH_TRACING: bool = False
