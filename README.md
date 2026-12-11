@@ -70,5 +70,9 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
 
 - [ ] **Agent 20:** Production-Ready AI Agent
 
+    ## Demo
+
+    ![Project Demo](assets/demo20.gif)
+
 
 **Progress:** 11/20 agents completed.
