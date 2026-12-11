@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 800
     CHUNK_OVERLAP: int = 120
 
+    # Memory / Persistence
+    SQLITE_DB_PATH: str = "./data/checkpoints.sqlite"
+
     # LangSmith
     LANGSMITH_API_KEY: str | None = None
     LANGSMITH_TRACING: bool = False
