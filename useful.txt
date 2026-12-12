@@ -1,0 +1,37 @@
+Build an intelligent AI agent that completes tasks while minimizing API costs token
+consumption, and unecessary LLM calls without sacrificing response quality.
+
+Core idea:
+
+instead of sending every request to an expensive model, the system should decide how
+to handle each reuest efficiently
+
+2. What we're going to learn
+
+Concept              Purpose
+
+Model Routing        Select models based on tsak complexity
+Token Optimization   Reduce unnecessary input/output tokens
+Semantic Caching     Reuse answers for similar questions
+Cost Tracking        Estimate cost per request
+Budget Management    Prevent exceeding a defined budget
+Early Stopping       Stop unnecessary LLM iterations
+Fallback Strategy    Handle model failures efficiently
+
+
+
+Step 1 - Understand the cost problem
+
+Imagine the following requests:
+
+User request                        Complexity    Strategy
+
+What is Python ?                    Low           Cheaper model
+Explain RAG architecture            Medium        Standard model
+Design a multi-agent RAG system     High          More capabale model
+Repeat an existing question         Any           Cache lookup first
+
+agent19: should not blindly choose the cheapest model. it should balance cost
+and answer quality.
+
+First
