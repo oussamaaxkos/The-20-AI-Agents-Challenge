@@ -123,6 +123,8 @@ A hands-on challenge featuring 20 independent AI agent projects, progressing fro
     ![Agent 20 Architecture](assets/agent20.png)
 
 
+![Agent 20 Architecture](assets/img.png)
+
 **Progress:** 20/20 agents completed.
 
-    ![Agent 20 Architecture](assets/img.png)
+    
